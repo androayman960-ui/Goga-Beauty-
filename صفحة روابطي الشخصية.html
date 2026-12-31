@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>روابطي الشخصية | Bio Link</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Cairo & Inter for modern Arabic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle animations and scrollbars */
+        body {
+            font-family: 'Cairo', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        .link-card {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .link-card:hover {
+            transform: translateY(-3px) scale(1.01);
+        }
+        .link-card:active {
+            transform: translateY(0) scale(0.98);
+        }
+        .glass-panel {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* Hide scrollbar for emoji picker */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Toast notification animation */
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translate(-50%, 20px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -10px); }
+        }
+        .toast-active {
+            animation: slideUpFade 2.8s ease forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 text-slate-800 dark:text-slate-100 flex flex-col items-center justify-between p-4 sm:p-6">
+
+    <!-- Top Action Bar -->
+    <header class="w-full max-w-md flex items-center justify-between mb-6 pt-2">
+        <!-- Theme Toggle Button -->
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="تغيير المظهر" class="p-2.5 rounded-full bg-white/80 dark:bg-slate-800/80 shadow-sm border border-slate-200/70 dark:border-slate-700/70 hover:scale-105 transition glass-panel flex items-center justify-center text-lg">
+            <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- Action Buttons: Share & Edit Mode -->
+        <div class="flex items-center gap-2">
+            <button onclick="sharePage()" class="px-3.5 py-2 rounded-full bg-white/80 dark:bg-slate-800/80 shadow-sm border border-slate-200/70 dark:border-slate-700/70 hover:bg-white dark:hover:bg-slate-700 transition text-sm font-semibold flex items-center gap-1.5 glass-panel">
+                <span>🔗</span>
+                <span class="hidden sm:inline">نسخ الرابط</span>
+            </button>
+            <button id="editModeBtn" onclick="toggleEditMode()" class="px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-500/20 transition text-sm font-bold flex items-center gap-1.5">
+                <span id="editModeIcon">✏️</span>
+                <span id="editModeText">تعديل الصفحة</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-md flex-1 flex flex-col items-center">
+
+        <!-- Profile Section (View Mode) -->
+        <section id="profileView" class="w-full flex flex-col items-center text-center mb-8">
+            <div class="relative mb-4 group">
+                <div class="w-28 h-28 rounded-full p-1 bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 shadow-lg">
+                    <img id="displayAvatar" src="https://placehold.co/200x200/6366f1/ffffff?text=أحمد" onerror="this.src='https://placehold.co/200x200/6366f1/ffffff?text=صورة'" alt="الصورة الشخصية" class="w-full h-full object-cover rounded-full border-4 border-white dark:border-slate-900 bg-slate-200 dark:bg-slate-800">
+                </div>
+            </div>
+            <h1 id="displayName" class="text-2xl font-extrabold tracking-tight mb-1.5 bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600 dark:from-indigo-400 dark:to-pink-400">
+                أحمد محمد
+            </h1>
+            <p id="displayBio" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xs leading-relaxed">
+                أهلاً بك في صفحتي الشخصية! ✨ تواصل معي عبر منصات السوشيال ميديا بالأسفل 👇
+            </p>
+        </section>
+
+        <!-- Profile Section (Edit Mode) -->
+        <section id="profileEdit" class="hidden w-full bg-white/90 dark:bg-slate-800/90 glass-panel rounded-3xl p-5 shadow-lg border border-indigo-200 dark:border-indigo-900/50 mb-6">
+            <div class="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
+                <h2 class="font-bold text-base text-indigo-700 dark:text-indigo-300 flex items-center gap-2">
+                    <span>👤</span> تعديل الملف الشخصي
+                </h2>
+                <span class="text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-semibold">حفظ تلقائي</span>
+            </div>
+
+            <!-- Avatar Edit -->
+            <div class="flex flex-col sm:flex-row items-center gap-4 mb-4">
+                <img id="editAvatarPreview" src="" onerror="this.src='https://placehold.co/200x200/6366f1/ffffff?text=صورة'" class="w-16 h-16 rounded-full object-cover border-2 border-indigo-500 shadow-sm bg-slate-200 dark:bg-slate-700">
+                <div class="flex-1 w-full space-y-2">
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">رابط الصورة أو رفع صورة من جهازك:</label>
+                    <input type="url" id="inputAvatarUrl" oninput="updateProfileFromInput()" placeholder="https://..." class="w-full text-xs px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline">
+                        <span>📤</span> رفع صورة من الموبايل / الكمبيوتر
+                        <input type="file" id="inputAvatarFile" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Name Edit -->
+            <div class="mb-3">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">الاسم المعروض:</label>
+                <input type="text" id="inputName" oninput="updateProfileFromInput()" placeholder="اكتب اسمك هنا..." class="w-full text-sm font-semibold px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Bio Edit -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">النبذة الشخصية (الوصف):</label>
+                <textarea id="inputBio" rows="2" oninput="updateProfileFromInput()" placeholder="اكتب وصفاً قصيراً عنك..." class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+            </div>
+        </section>
+
+        <!-- Links List Container -->
+        <section id="linksContainer" class="w-full space-y-3.5 mb-6">
+            <!-- Links will be dynamically rendered here by JS -->
+        </section>
+
+        <!-- Add New Link Button (Only visible in Edit Mode) -->
+        <div id="addLinkSection" class="hidden w-full mb-8">
+            <button onclick="openAddLinkModal()" class="w-full py-3.5 rounded-2xl border-2 border-dashed border-indigo-400 dark:border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/30 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 font-bold text-sm flex items-center justify-center gap-2 transition">
+                <span class="text-lg">➕</span> إضافة رابط جديد (تيك توك، يوتيوب، إلخ)
+            </button>
+
+            <div class="mt-4 flex justify-center">
+                <button onclick="resetToDefaults()" class="text-xs text-rose-500 hover:text-rose-600 dark:text-rose-400 font-semibold underline underline-offset-4">
+                    🔄 استعادة الإعدادات الافتراضية
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-md text-center py-4 mt-auto">
+        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+            تم التصميم بكل ❤️ | جميع تعديلاتك تُحفظ تلقائياً في متصفحك
+        </p>
+    </footer>
+
+    <!-- Modal for Adding / Editing a Link -->
+    <div id="linkModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="w-full max-w-sm bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-2xl border border-slate-200 dark:border-slate-700 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modalTitle" class="font-bold text-lg">إضافة رابط جديد</h3>
+                <button onclick="closeLinkModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white transition">✕</button>
+            </div>
+
+            <!-- Quick Presets -->
+            <div class="mb-4">
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">اختيار سريع لمنصة مشهورة:</label>
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <button type="button" onclick="applyPreset('واتساب', '💬', 'https://wa.me/201000000000')" class="shrink-0 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">💬 واتساب</button>
+                    <button type="button" onclick="applyPreset('فيسبوك', '📘', 'https://facebook.com/')" class="shrink-0 px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">📘 فيسبوك</button>
+                    <button type="button" onclick="applyPreset('إنستجرام', '📸', 'https://instagram.com/')" class="shrink-0 px-3 py-1.5 rounded-full bg-pink-50 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300 text-xs font-bold border border-pink-200 dark:border-pink-800">📸 إنستجرام</button>
+                    <button type="button" onclick="applyPreset('تيك توك', '🎵', 'https://tiktok.com/@')" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-600">🎵 تيك توك</button>
+                    <button type="button" onclick="applyPreset('يوتيوب', '📺', 'https://youtube.com/@')" class="shrink-0 px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs font-bold border border-red-200 dark:border-red-800">📺 يوتيوب</button>
+                    <button type="button" onclick="applyPreset('إكس (تويتر)', '🐦', 'https://x.com/')" class="shrink-0 px-3 py-1.5 rounded-full bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 text-xs font-bold border border-sky-200 dark:border-sky-800">🐦 إكس</button>
+                    <button type="button" onclick="applyPreset('تيليجرام', '✈️', 'https://t.me/')" class="shrink-0 px-3 py-1.5 rounded-full bg-cyan-50 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 text-xs font-bold border border-cyan-200 dark:border-cyan-800">✈️ تيليجرام</button>
+                </div>
+            </div>
+
+            <form id="linkForm" onsubmit="saveLinkForm(event)" class="space-y-3.5">
+                <input type="hidden" id="editLinkId">
+                
+                <div class="flex gap-2.5">
+                    <!-- Emoji Input -->
+                    <div class="w-20">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">الإيموجي</label>
+                        <input type="text" id="modalEmoji" required maxlength="4" value="🔗" class="w-full text-center text-xl px-2 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <!-- Title Input -->
+                    <div class="flex-1">
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">اسم الرابط / التطبيق</label>
+                        <input type="text" id="modalTitleInput" required placeholder="مثلاً: قناتي على يوتيوب" class="w-full text-sm font-semibold px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <!-- URL Input -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">الرابط الفعلي (URL)</label>
+                    <input type="text" id="modalUrl" required dir="ltr" placeholder="https://example.com" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-left">
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition">حفظ الرابط</button>
+                    <button type="button" onclick="closeLinkModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 font-semibold text-sm transition">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Toast Message Box -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-bold shadow-xl flex items-center gap-2 whitespace-nowrap">
+        <span id="toastIcon">✅</span>
+        <span id="toastText">تم الحفظ بنجاح!</span>
+    </div>
+
+    <script>
+        // Default initial data
+        const DEFAULT_DATA = {
+            theme: 'light',
+            profile: {
+                name: 'أحمد محمد',
+                bio: 'أهلاً بك في صفحتي الشخصية! ✨ تواصل معي عبر منصات السوشيال ميديا بالأسفل 👇',
+                avatar: 'https://placehold.co/200x200/6366f1/ffffff?text=أحمد'
+            },
+            links: [
+                { id: '1', title: 'واتساب (WhatsApp)', emoji: '💬', url: 'https://wa.me/201000000000' },
+                { id: '2', title: 'فيسبوك (Facebook)', emoji: '📘', url: 'https://facebook.com/' },
+                { id: '3', title: 'إنستجرام (Instagram)', emoji: '📸', url: 'https://instagram.com/' }
+            ]
+        };
+
+        const STORAGE_KEY = 'arabic_biolink_data_v1';
+        let appData = loadData();
+        let isEditMode = false;
+
+        // Initialize app on load
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(appData.theme);
+            renderAll();
+        });
+
+        // Load data from localStorage safely
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed.profile && Array.isArray(parsed.links)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                showToast('المساحة ممتلئة، جرب استخدام رابط صورة أصغر', '⚠️');
+            }
+        }
+
+        // Theme Management
+        function toggleTheme() {
+            appData.theme = appData.theme === 'dark' ? 'light' : 'dark';
+            applyTheme(appData.theme);
+            saveData();
+        }
+
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                icon.textContent = '☀️';
+            } else {
+                html.classList.remove('dark');
+                icon.textContent = '🌙';
+            }
+        }
+
+        // Toggle Edit Mode
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const editBtn = document.getElementById('editModeBtn');
+            const editIcon = document.getElementById('editModeIcon');
+            const editText = document.getElementById('editModeText');
+            const profileView = document.getElementById('profileView');
+            const profileEdit = document.getElementById('profileEdit');
+            const addLinkSection = document.getElementById('addLinkSection');
+
+            if (isEditMode) {
+                editBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+                editBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                editIcon.textContent = '👁️';
+                editText.textContent = 'معاينة الشكل النهائي';
+                profileView.classList.add('hidden');
+                profileEdit.classList.remove('hidden');
+                addLinkSection.classList.remove('hidden');
+                
+                // Populate edit fields
+                document.getElementById('inputName').value = appData.profile.name;
+                document.getElementById('inputBio').value = appData.profile.bio;
+                document.getElementById('inputAvatarUrl').value = appData.profile.avatar.startsWith('data:') ? '' : appData.profile.avatar;
+                document.getElementById('editAvatarPreview').src = appData.profile.avatar;
+            } else {
+                editBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+                editBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                editIcon.textContent = '✏️';
+                editText.textContent = 'تعديل الصفحة';
+                profileView.classList.remove('hidden');
+                profileEdit.classList.add('hidden');
+                addLinkSection.classList.add('hidden');
+                showToast('تم حفظ جميع تعديلاتك تلقائياً ✨', '✅');
+            }
+            renderLinks();
+        }
+
+        // Update Profile from inputs
+        function updateProfileFromInput() {
+            appData.profile.name = document.getElementById('inputName').value;
+            appData.profile.bio = document.getElementById('inputBio').value;
+            const urlInput = document.getElementById('inputAvatarUrl').value.trim();
+            if (urlInput) {
+                appData.profile.avatar = urlInput;
+                document.getElementById('editAvatarPreview').src = urlInput;
+            }
+            saveData();
+            renderProfileView();
+        }
+
+        // Handle local image upload via FileReader
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('حجم الصورة كبير، يفضل اختيار صورة أصغر من 2 ميجا', '⚠️');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appData.profile.avatar = e.target.result;
+                document.getElementById('editAvatarPreview').src = e.target.result;
+                document.getElementById('inputAvatarUrl').value = '';
+                saveData();
+                renderProfileView();
+                showToast('تم تحديث الصورة الشخصية!', '🖼️');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Render both Profile and Links
+        function renderAll() {
+            renderProfileView();
+            renderLinks();
+        }
+
+        function renderProfileView() {
+            document.getElementById('displayName').textContent = appData.profile.name || 'اسمك هنا';
+            document.getElementById('displayBio').textContent = appData.profile.bio || '';
+            document.getElementById('displayAvatar').src = appData.profile.avatar || 'https://placehold.co/200x200/6366f1/ffffff?text=صورة';
+        }
+
+        // Render Links List
+        function renderLinks() {
+            const container = document.getElementById('linksContainer');
+            container.innerHTML = '';
+
+            if (appData.links.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm font-semibold">لا توجد روابط مضافة حالياً. اضغط على "تعديل الصفحة" لإضافة روابطك! 🔗</p>
+                    </div>
+                `;
+                return;
+            }
+
+            appData.links.forEach((link, index) => {
+                if (!isEditMode) {
+                    // View Mode Card
+                    const a = document.createElement('a');
+                    a.href = formatUrl(link.url);
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = 'link-card w-full flex items-center justify-between px-5 py-4 rounded-2xl bg-white/90 dark:bg-slate-800/90 glass-panel shadow-md shadow-indigo-900/5 dark:shadow-black/20 border border-white/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500 group';
+                    a.innerHTML = `
+                        <span class="text-2xl w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100/80 dark:bg-slate-700/80 group-hover:scale-110 transition">${escapeHtml(link.emoji || '🔗')}</span>
+                        <span class="font-bold text-base text-slate-800 dark:text-slate-100 text-center flex-1 px-2">${escapeHtml(link.title)}</span>
+                        <span class="text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 group-hover:-translate-x-1 transition text-sm">⬅️</span>
+                    `;
+                    container.appendChild(a);
+                } else {
+                    // Edit Mode Card
+                    const div = document.createElement('div');
+                    div.className = 'w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-white dark:bg-slate-800 shadow-sm border border-indigo-200 dark:border-indigo-800/70';
+                    div.innerHTML = `
+                        <div class="flex flex-col gap-1">
+                            <button onclick="moveLink(${index}, -1)" ${index === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900 disabled:opacity-30 transition" title="تحريك لأعلى">▲</button>
+                            <button onclick="moveLink(${index}, 1)" ${index === appData.links.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900 disabled:opacity-30 transition" title="تحريك لأسفل">▼</button>
+                        </div>
+                        <div class="flex items-center gap-3 flex-1 min-w-0">
+                            <span class="text-2xl shrink-0">${escapeHtml(link.emoji || '🔗')}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="font-bold text-sm truncate">${escapeHtml(link.title)}</p>
+                                <p class="text-xs text-slate-400 truncate text-left" dir="ltr">${escapeHtml(link.url)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="openEditLinkModal('${link.id}')" class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 transition text-sm" title="تعديل">✏️</button>
+                            <button onclick="deleteLink('${link.id}')" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 hover:bg-rose-100 transition text-sm" title="حذف">🗑️</button>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                }
+            });
+        }
+
+        // Move Link Up or Down
+        function moveLink(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= appData.links.length) return;
+            const temp = appData.links[index];
+            appData.links[index] = appData.links[newIndex];
+            appData.links[newIndex] = temp;
+            saveData();
+            renderLinks();
+        }
+
+        // Delete Link
+        function deleteLink(id) {
+            appData.links = appData.links.filter(l => l.id !== id);
+            saveData();
+            renderLinks();
+            showToast('تم حذف الرابط', '🗑️');
+        }
+
+        // Modal Controls
+        function openAddLinkModal() {
+            document.getElementById('modalTitle').textContent = 'إضافة رابط جديد';
+            document.getElementById('editLinkId').value = '';
+            document.getElementById('modalEmoji').value = '🔗';
+            document.getElementById('modalTitleInput').value = '';
+            document.getElementById('modalUrl').value = '';
+            document.getElementById('linkModal').classList.remove('hidden');
+        }
+
+        function openEditLinkModal(id) {
+            const link = appData.links.find(l => l.id === id);
+            if (!link) return;
+            document.getElementById('modalTitle').textContent = 'تعديل الرابط';
+            document.getElementById('editLinkId').value = link.id;
+            document.getElementById('modalEmoji').value = link.emoji;
+            document.getElementById('modalTitleInput').value = link.title;
+            document.getElementById('modalUrl').value = link.url;
+            document.getElementById('linkModal').classList.remove('hidden');
+        }
+
+        function closeLinkModal() {
+            document.getElementById('linkModal').classList.add('hidden');
+        }
+
+        function applyPreset(title, emoji, url) {
+            document.getElementById('modalTitleInput').value = title;
+            document.getElementById('modalEmoji').value = emoji;
+            document.getElementById('modalUrl').value = url;
+        }
+
+        function saveLinkForm(event) {
+            event.preventDefault();
+            const id = document.getElementById('editLinkId').value;
+            const emoji = document.getElementById('modalEmoji').value.trim() || '🔗';
+            const title = document.getElementById('modalTitleInput').value.trim();
+            const url = document.getElementById('modalUrl').value.trim();
+
+            if (!title || !url) return;
+
+            if (id) {
+                // Update existing
+                const index = appData.links.findIndex(l => l.id === id);
+                if (index !== -1) {
+                    appData.links[index] = { id, emoji, title, url };
+                    showToast('تم تعديل الرابط بنجاح!', '✅');
+                }
+            } else {
+                // Add new
+                const newId = Date.now().toString();
+                appData.links.push({ id: newId, emoji, title, url });
+                showToast('تمت إضافة الرابط الجديد!', '🎉');
+            }
+
+            saveData();
+            renderLinks();
+            closeLinkModal();
+        }
+
+        // Reset to Default Data
+        function resetToDefaults() {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveData();
+            applyTheme(appData.theme);
+            renderAll();
+            if (isEditMode) toggleEditMode();
+            showToast('تمت استعادة البيانات الافتراضية', '🔄');
+        }
+
+        // Share / Copy Page URL
+        function sharePage() {
+            const url = window.location.href;
+            const textArea = document.createElement('textarea');
+            textArea.value = url;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ رابط الصفحة للمشاركة!', '📋');
+            } catch (err) {
+                showToast('تعذر النسخ التلقائي', '⚠️');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // Helper: Ensure URL starts with http/https
+        function formatUrl(url) {
+            if (!url) return '#';
+            const trimmed = url.trim();
+            if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('mailto:') || trimmed.startsWith('tel:')) {
+                return trimmed;
+            }
+            return 'https://' + trimmed;
+        }
+
+        // Helper: Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return String(text).replace(/[&<>"']/g, m => map[m]);
+        }
+
+        // Toast Notification
+        let toastTimeout;
+        function showToast(message, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = message;
+            document.getElementById('toastIcon').textContent = icon;
+            
+            toast.classList.remove('hidden', 'toast-active');
+            void toast.offsetWidth; // trigger reflow
+            toast.classList.add('toast-active');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast-active');
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
